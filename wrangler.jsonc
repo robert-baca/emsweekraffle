@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "emsweekraffle",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // The default @libsql/client build loads a native SQLite binary; Workers need the HTTP-only build.
+  "alias": { "@libsql/client": "@libsql/client/web" },
+  // Workers have no __dirname. Static files (including /admin -> admin.html) are served from
+  // ./public by the assets layer before the Worker runs, so this only needs to be defined.
+  "define": { "__dirname": "\"/api\"" },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false
+}

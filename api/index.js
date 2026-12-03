@@ -149,7 +149,13 @@ async function initDb() {
   }
 }
 
-const ready = initDb();
+// Started on the first request rather than at load: Cloudflare Workers don't allow network
+// calls while the module is loading. A failed init is retried on the next request.
+let initPromise = null;
+function ready() {
+  if (!initPromise) initPromise = initDb().catch((e) => { initPromise = null; throw e; });
+  return initPromise;
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -186,8 +192,8 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 // Wait for DB init before handling requests
 app.use(async (req, res, next) => {
-  try { await ready; next(); }
-  catch (e) { res.status(500).json({ error: 'Database initialization failed' }); }
+  try { await ready(); next(); }
+  catch (e) { console.error('DB init failed:', e); res.status(500).json({ error: 'Database initialization failed' }); }
 });
 
 function requireAdmin(req, res, next) {
@@ -718,7 +724,7 @@ app.get('/admin', (req, res) => {
 // ── Start (local dev only) ────────────────────────────────────────────────────
 
 if (require.main === module) {
-  ready.then(() => {
+  ready().then(() => {
     app.listen(PORT, () => {
       console.log(`EMS Week Raffle running on http://localhost:${PORT}`);
       console.log(`Admin panel: http://localhost:${PORT}/admin`);

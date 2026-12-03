@@ -7,3 +7,7 @@ database.db-wal
 .vercel/
 
 .vercel
+
+.wrangler/
+.dev.vars
+node_modules/
